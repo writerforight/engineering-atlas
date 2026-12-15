@@ -15,3 +15,4 @@ export * from './thermocouple';
 export * from './vectorField';
 export * from './linearId';
 export * from './gaussQuad';
+export * from './rungeKutta';
