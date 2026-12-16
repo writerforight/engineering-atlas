@@ -3,6 +3,7 @@ import type { RkId } from '../../core/math';
 import { CHAPTER_LABELS_DE, Chapters, type Chapter } from '../../core/ui';
 import { Ch1Problem } from './Ch1Problem';
 import { Ch8Order } from './Ch8Order';
+import { ChButcher } from './ChButcher';
 import { MethodChapter } from './MethodChapter';
 import { ChapterCode, CodeCtx, CodeDrawer } from './PyCode';
 import { ProblemCtx, Y0S, type Problem } from './shared';
@@ -13,6 +14,7 @@ const CHAPTERS: Chapter[] = [
   { id: 'problem', title: 'Testgleichung', lead: "y' = λy: exakte Lösungen, Startwerte, Intervall [0, T].", render: () => <Ch1Problem /> },
   method('euler-implizit', 'Euler implizit', 'Steigung am Ende des Schritts: yₙ₊₁ = yₙ / (1 − hλ).'),
   method('crank-nicolson', 'Crank-Nicolson', 'Mittel aus Anfangs- und Endsteigung (Trapezregel).'),
+  { id: 'butcher', title: 'Butcher-Tableau lesen', lead: 'c, A und bᵀ: wo gemessen, wie dorthin, wie gemittelt.', render: () => <ChButcher /> },
   method('gauss2', 'Gauß (s = 2)', 'Stufen an den Gauß-Legendre-Punkten — und warum A so aussieht.'),
   method('euler-explizit', 'Euler explizit', 'Nur die Anfangssteigung.'),
   method('heun', 'Heun', 'Endsteigung per Euler-Schritt geschätzt.'),
