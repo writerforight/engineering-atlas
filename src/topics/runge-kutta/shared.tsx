@@ -1,17 +1,17 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { TABLEAUS, type RkId } from '../../core/math';
 import { MatrixView, Slider, fmt, type MatrixCell, type Palette, type Viewport } from '../../core/ui';
-import { CurveToggle, toggle } from '../gauss-legendre/shared';
+import { CurveToggle } from '../gauss-legendre/shared';
 
 export { Choice, CurveToggle, MERKE, clip, pow10, toggle } from '../gauss-legendre/shared';
 
 /* ---------- problem state shared by all chapters ---------- */
 
-/** Start values offered in the plots; y0 = 1 is the one of the task. */
-export const Y0S = [2, 1, 0.5, -1] as const;
+/** Start values drawn in every plot (always all of them); y0 = 1 is the one of the task. */
+export const Y0S = Array.from({ length: 21 }, (_, i) => -2 + 0.25 * i).filter((v) => v !== 0);
 export const GIVEN_Y0 = 1;
 /** Opacity of the curves for the other start values. */
-export const FADED = 0.28;
+export const FADED = 0.2;
 
 export interface Problem {
   lam: number;
@@ -29,18 +29,12 @@ export function useProblem(): Problem {
 
 /** λ, T, start values and the "t < 0" switch — the same in every chapter. */
 export function ProblemControls() {
-  const { lam, T, y0s, past, set } = useProblem();
+  const { lam, T, past, set } = useProblem();
   return (
     <div className="controls">
       <Slider label="λ" value={lam} min={-10} max={2} step={0.5} onChange={(v) => set({ lam: v })} format={(v) => fmt(v, 1)} />
       <Slider label="T (Endzeit)" value={T} min={0.5} max={3} step={0.5} onChange={(v) => set({ T: v })} format={(v) => fmt(v, 1)} />
       <div className="row" role="group">
-        <span style={{ fontSize: 14, color: 'var(--muted)' }}>Startwerte y₀</span>
-        {Y0S.map((y0) => (
-          <CurveToggle key={y0} on={y0s.has(y0)} onClick={() => set({ y0s: toggle(y0s, y0) })} color="var(--c3)">
-            {fmt(y0, 1)}{y0 === GIVEN_Y0 ? ' (Aufgabe)' : ''}
-          </CurveToggle>
-        ))}
         <CurveToggle on={past} onClick={() => set({ past: !past })} color="var(--c3)" dash>
           t &lt; 0
         </CurveToggle>
