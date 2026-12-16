@@ -5,7 +5,7 @@ import {
 } from '../../core/ui';
 import { Collocation } from './Collocation';
 import {
-  ButcherView, Choice, CurveToggle, GIVEN_Y0, MERKE, ProblemControls, clip, drawProblemFrame, exactRange, methodColor,
+  ButcherView, Choice, CurveToggle, FADED, GIVEN_Y0, MERKE, ProblemControls, clip, drawProblemFrame, exactRange, methodColor,
   methodCss, methodDash, pow10, toggle, useProblem,
 } from './shared';
 
@@ -80,8 +80,11 @@ export function MethodChapter({ id }: { id: RkId }) {
       if (layers.has('approx'))
         for (const r of runs) {
           const pts = r.sol.ts.map((t, i): [number, number] => [t, r.sol.ys[i]!]);
+          ctx.save();
+          ctx.globalAlpha = r.y0 === GIVEN_Y0 ? 1 : FADED;
           polyline(ctx, vp, pts, col, r.y0 === GIVEN_Y0 ? 2.2 : 1.4, methodDash(id));
           pts.forEach((q) => dot(ctx, vp, q, col, r.y0 === GIVEN_Y0 ? 4 : 3));
+          ctx.restore();
         }
       if (layers.has('stages') && st && main) {
         // current step highlighted, stage points (t_n + c_i h, Y_i) with their slopes k_i

@@ -31,7 +31,7 @@ export function Ch1Problem() {
       <div className="viz-grid">
         <div className="panel">
           <Canvas draw={draw} aspect={0.55} maxHeight={420} ariaLabel="Exakte Lösungen der Testgleichung" />
-          <p className="canvas-caption">Grün: exakte Lösungen, dick = Aufgabe (y₀ = 1). Blau hinterlegt: das Intervall [0, T]. Gestrichelt: t &lt; 0.</p>
+          <p className="canvas-caption">Grün: exakte Lösungen für alle gewählten y₀ — kräftig die Aufgabe (y₀ = 1), die übrigen blass. Blau hinterlegt: das Intervall [0, T]. Gestrichelt: t &lt; 0.</p>
         </div>
         <div className="panel readout">
           <b>Aufgabe 1/2</b>

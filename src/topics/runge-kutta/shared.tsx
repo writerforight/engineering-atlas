@@ -10,6 +10,8 @@ export { Choice, CurveToggle, MERKE, clip, pow10, toggle } from '../gauss-legend
 /** Start values offered in the plots; y0 = 1 is the one of the task. */
 export const Y0S = [2, 1, 0.5, -1] as const;
 export const GIVEN_Y0 = 1;
+/** Opacity of the curves for the other start values. */
+export const FADED = 0.28;
 
 export interface Problem {
   lam: number;
@@ -84,8 +86,12 @@ export function drawProblemFrame(
         const t = a + ((b - a) * i) / 200;
         return [t, y0 * Math.exp(p.lam * t)];
       });
+    // the task's start value is drawn strong, all others faded
+    ctx.save();
+    ctx.globalAlpha = y0 === GIVEN_Y0 ? 1 : FADED;
     if (p.past && tl < 0) poly(curve(tl, 0), pal.c3, 1.5, [5, 4]);
     poly(curve(0, tr), pal.c3, y0 === GIVEN_Y0 ? 2.5 : 1.5);
+    ctx.restore();
   }
 }
 

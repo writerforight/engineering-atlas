@@ -5,7 +5,7 @@ import { Ch1Problem } from './Ch1Problem';
 import { Ch8Order } from './Ch8Order';
 import { MethodChapter } from './MethodChapter';
 import { ChapterCode, CodeCtx, CodeDrawer } from './PyCode';
-import { ProblemCtx, type Problem } from './shared';
+import { ProblemCtx, Y0S, type Problem } from './shared';
 
 const method = (id: RkId, title: string, lead: string): Chapter => ({ id, title, lead, render: () => <MethodChapter key={id} id={id} /> });
 
@@ -26,7 +26,7 @@ export default function Viz() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(CHAPTERS[0]!.id);
   const code = useMemo(() => ({ open, setOpen, active, setActive }), [open, active]);
-  const [prob, setProb] = useState<Omit<Problem, 'set'>>({ lam: -4, T: 1, y0s: new Set([1]), past: false });
+  const [prob, setProb] = useState<Omit<Problem, 'set'>>({ lam: -4, T: 1, y0s: new Set(Y0S), past: false });
   const problem = useMemo<Problem>(() => ({ ...prob, set: (p) => setProb((s) => ({ ...s, ...p })) }), [prob]);
   return (
     <ProblemCtx.Provider value={problem}>
