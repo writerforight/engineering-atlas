@@ -1,9 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { TABLEAUS, linearSolve, type RkId } from '../../core/math';
-import {
-  Canvas, KeyIdentity, Slider, Takeaway, Tex, dot, drawGridAxes, fmt, label, makeViewport, polyline, type DrawContext,
-} from '../../core/ui';
-import { Collocation } from './Collocation';
+import { Canvas, KeyIdentity, Takeaway, Tex, dot, drawGridAxes, fmt, makeViewport, polyline, type DrawContext } from '../../core/ui';
 import {
   ButcherView, Choice, CurveToggle, FADED, GIVEN_Y0, MERKE, ProblemControls, clip, drawProblemFrame, exactRange, methodColor,
   methodCss, methodDash, pow10, toggle, useProblem,
@@ -28,7 +25,7 @@ const TEXT: Record<RkId, { stages: string; R: string; step: string; takeaway: Re
       'k_1=f\\big(t_n+c_1h,\\;y_n+h(a_{11}k_1+a_{12}k_2)\\big)\\\\ k_2=f\\big(t_n+c_2h,\\;y_n+h(a_{21}k_1+a_{22}k_2)\\big)',
     R: 'R(z)=\\dfrac{1+z/2+z^2/12}{1-z/2+z^2/12}',
     step: 'y_{n+1}=y_n+\\tfrac h2\\,(k_1+k_2),\\qquad c_{1,2}=\\tfrac12\\mp\\tfrac{\\sqrt3}{6}',
-    takeaway: <>c = Gauß-Legendre-Punkte, A und b = Integrale des Steigungspolynoms bis cᵢ bzw. bis 1 (Kollokation).</>,
+    takeaway: <>c = Gauß-Legendre-Punkte, zwei gekoppelte Stufen — Ordnung 4 mit nur s = 2.</>,
   },
   'euler-explizit': {
     stages: 'k_1=f(t_n,y_n)',
@@ -52,23 +49,17 @@ const TEXT: Record<RkId, { stages: string; R: string; step: string; takeaway: Re
 };
 
 const NS = [1, 2, 4, 8, 16, 32] as const;
-type Layer = 'exact' | 'approx' | 'stages';
+type Layer = 'exact' | 'approx';
 
 export function MethodChapter({ id }: { id: RkId }) {
   const tab = TABLEAUS[id];
   const p = useProblem();
   const { lam, T, y0s, past } = p;
   const [N, setN] = useState<number>(4);
-  const [j, setJ] = useState(0);
-  const [layers, setLayers] = useState<Set<Layer>>(new Set(['exact', 'approx', 'stages']));
-  const step = Math.min(j, N - 1);
+  const [layers, setLayers] = useState<Set<Layer>>(new Set(['exact', 'approx']));
 
   const runs = useMemo(() => [...y0s].map((y0) => ({ y0, sol: linearSolve(tab, lam, y0, T, N) })), [tab, lam, T, N, y0s]);
   const main = runs.find((r) => r.y0 === GIVEN_Y0) ?? runs[0];
-  const st = main?.sol.steps[step];
-  const h = T / N;
-  const tn = step * h;
-  const yn = main?.sol.ys[step] ?? 0;
 
   const draw = useCallback(({ ctx, width, height, palette: pal }: DrawContext) => {
     const t0 = past ? -0.4 * T : -0.05 * T, t1 = 1.08 * T;
@@ -86,36 +77,11 @@ export function MethodChapter({ id }: { id: RkId }) {
           pts.forEach((q) => dot(ctx, vp, q, col, r.y0 === GIVEN_Y0 ? 4 : 3));
           ctx.restore();
         }
-      if (layers.has('stages') && st && main) {
-        // current step highlighted, stage points (t_n + c_i h, Y_i) with their slopes k_i
-        ctx.save();
-        ctx.globalAlpha = 0.1;
-        ctx.fillStyle = col;
-        ctx.fillRect(vp.x(tn), vp.top, vp.x(tn + h) - vp.x(tn), vp.bottom - vp.top);
-        ctx.restore();
-        tab.c.forEach((c, i) => {
-          const ti = tn + c * h, Yi = st.Y[i]!, ki = st.k[i]!, d = h * 0.22;
-          polyline(ctx, vp, [[ti, vp.y.invert(vp.bottom)], [ti, Yi]], pal.muted, 1, [2, 3]);
-          polyline(ctx, vp, [[ti - d, Yi - d * ki], [ti + d, Yi + d * ki]], pal.fg, 2.2);
-          ctx.save();
-          ctx.strokeStyle = pal.fg;
-          ctx.lineWidth = 1.6;
-          ctx.strokeRect(vp.x(ti) - 4, vp.y(Yi) - 4, 8, 8);
-          ctx.restore();
-          label(ctx, vp, [ti, Yi], `k${sub(i + 1)}`, pal.fg, 6, -6);
-        });
-        dot(ctx, vp, [tn, yn], pal.fg, 5);
-        dot(ctx, vp, [tn + h, st.yNext], col, 6);
-      }
     });
-  }, [id, tab, lam, T, y0s, past, p, runs, layers, st, main, tn, yn, h]);
+  }, [id, lam, T, y0s, past, p, runs, layers]);
 
   const exactT = GIVEN_Y0 * Math.exp(lam * T);
   const errT = main ? Math.abs(main.sol.ys[N]! - (main.y0 * Math.exp(lam * T))) : 0;
-  const rowNote = (i: number) =>
-    st ? (
-      <Tex tex={`k_${i + 1}=\\lambda\\,\\big(y_n+h\\textstyle\\sum_m a_{${i + 1}m}k_m\\big)=${fmt(lam, 1)}\\cdot${fmt(st.Y[i]!, 4)}=${fmt(st.k[i]!, 4)}`} />
-    ) : null;
 
   return (
     <>
@@ -133,47 +99,21 @@ export function MethodChapter({ id }: { id: RkId }) {
             <CurveToggle on={layers.has('approx')} onClick={() => setLayers(toggle(layers, 'approx'))} color={methodCss(id)} dash={tab.implicit}>
               {tab.name}
             </CurveToggle>
-            <CurveToggle on={layers.has('stages')} onClick={() => setLayers(toggle(layers, 'stages'))} color="var(--fg)">
-              Stufen kᵢ im Schritt n
-            </CurveToggle>
           </div>
-          <p className="canvas-caption">
-            Quadrate: Stufenpunkte (tₙ + cᵢh, Yᵢ) mit Steigung kᵢ = f(tₙ + cᵢh, Yᵢ). Schwarzer Punkt: yₙ, farbiger Punkt: yₙ₊₁.
-          </p>
           <div className="controls">
-            <Choice value={N} onChange={(v) => { setN(v); setJ(0); }} label="N" items={NS.map((n) => ({ id: n, label: `${n} (h = ${fmt(T / n, 3)})` }))} />
-            <Slider label="Schritt n" value={step} min={0} max={N - 1} step={1} onChange={setJ} format={(v) => `${v} → ${v + 1}`} />
+            <Choice value={N} onChange={setN} label="N" items={NS.map((n) => ({ id: n, label: `${n} (h = ${fmt(T / n, 3)})` }))} />
           </div>
         </div>
         <div className="panel readout">
           <b>Butcher-Tableau</b>
-          <ButcherView id={id} rowNote={rowNote} />
-          <span style={{ fontSize: 13, color: 'var(--muted)' }}>Zeile von A antippen: zugehörige Stufe mit Zahlen (y₀ = 1).</span>
-          {st && (
-            <table className="num-table">
-              <thead><tr><th>i</th><th>tₙ + cᵢh</th><th>Yᵢ</th><th>kᵢ</th></tr></thead>
-              <tbody>
-                {tab.c.map((c, i) => (
-                  <tr key={i}><td>{i + 1}</td><td>{fmt(tn + c * h, 4)}</td><td>{fmt(st.Y[i]!, 5)}</td><td>{fmt(st.k[i]!, 5)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {st && (
-            <Tex block tex={`y_{${step}}=${fmt(yn, 5)}\\;\\to\\;y_{${step + 1}}=${fmt(st.yNext, 5)}\\quad(\\text{exakt }${fmt(GIVEN_Y0 * Math.exp(lam * (tn + h)), 5)})`} />
-          )}
+          <ButcherView id={id} />
           <span>
             Fehler bei t = T: <b>{pow10(errT, 2)}</b> (exakt y(T) = {fmt(exactT, 5)})
           </span>
           <ProblemControls />
         </div>
       </div>
-      {tab.implicit && main && st && <Collocation id={id} k={st.k} yn={yn} h={h} lam={lam} />}
       <Takeaway label={MERKE}>{TEXT[id].takeaway}</Takeaway>
     </>
   );
-}
-
-function sub(n: number): string {
-  return String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]!);
 }

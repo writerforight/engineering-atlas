@@ -146,3 +146,81 @@ export function logSlope(hs: readonly number[], errs: readonly number[]): number
   }
   return sxy / sxx;
 }
+
+/* ---------- general right-hand side f(t, y) ---------- */
+
+export interface GeneralStep {
+  /** Stages k_i = f(t_n + c_i h, Y_i). */
+  k: number[];
+  /** Stage values Y_i = y_n + h Σ_j a_ij k_j. */
+  Y: number[];
+  yNext: number;
+  /** Newton iterations for the stage equations (0 for explicit methods). */
+  iters: number;
+  /** False when Newton did not converge (result not trustworthy). */
+  ok: boolean;
+}
+
+/**
+ * One step for y' = f(t, y). Explicit tableaus (A strictly lower): stages one after another.
+ * Implicit: solve G(k) = k − f(t_n + c h, y_n + h A k) = 0 with Newton (finite-difference Jacobian),
+ * starting from k_i = f(t_n, y_n).
+ */
+export function generalStep(tab: Tableau, f: (t: number, y: number) => number, t: number, y: number, h: number): GeneralStep {
+  const s = tab.b.length;
+  const Yof = (k: number[]) => tab.A.map((row) => y + h * row.reduce((acc, a, j) => acc + a * k[j]!, 0));
+  let k: number[];
+  let iters = 0;
+  let ok = true;
+  if (!tab.implicit) {
+    k = new Array<number>(s).fill(0);
+    for (let i = 0; i < s; i++) {
+      const Yi = y + h * tab.A[i]!.reduce((acc, a, j) => acc + (j < i ? a * k[j]! : 0), 0);
+      k[i] = f(t + tab.c[i]! * h, Yi);
+    }
+  } else {
+    const G = (kk: number[]) => {
+      const Y = Yof(kk);
+      return kk.map((ki, i) => ki - f(t + tab.c[i]! * h, Y[i]!));
+    };
+    k = new Array<number>(s).fill(f(t, y));
+    ok = false;
+    for (iters = 1; iters <= 50; iters++) {
+      const g = G(k);
+      const J = Array.from({ length: s }, () => new Array<number>(s).fill(0));
+      for (let j = 0; j < s; j++) {
+        const d = 1e-7 * Math.max(1, Math.abs(k[j]!));
+        const kp = [...k];
+        kp[j] = k[j]! + d;
+        const gp = G(kp);
+        for (let i = 0; i < s; i++) J[i]![j] = (gp[i]! - g[i]!) / d;
+      }
+      const dk = solveSmall(J, g.map((v) => -v));
+      k = k.map((v, i) => v + dk[i]!);
+      const size = Math.max(...dk.map(Math.abs));
+      if (!Number.isFinite(size)) break;
+      if (size <= 1e-13 * Math.max(1, ...k.map(Math.abs))) {
+        ok = true;
+        break;
+      }
+    }
+    iters = Math.min(iters, 50);
+  }
+  const Y = Yof(k);
+  const yNext = y + h * tab.b.reduce((acc, b, i) => acc + b * k[i]!, 0);
+  return { k, Y, yNext, iters, ok: ok && Number.isFinite(yNext) };
+}
+
+/** N steps of size h from (t0, y0). */
+export function generalSolve(tab: Tableau, f: (t: number, y: number) => number, t0: number, y0: number, h: number, N: number) {
+  const ts = [t0];
+  const ys = [y0];
+  const steps: GeneralStep[] = [];
+  for (let j = 0; j < N; j++) {
+    const st = generalStep(tab, f, ts[j]!, ys[j]!, h);
+    steps.push(st);
+    ts.push(t0 + (j + 1) * h);
+    ys.push(st.yNext);
+  }
+  return { ts, ys, steps };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RK_IDS, TABLEAUS, collocationTableau, linearSolve, linearStep, logSlope, stabilityR } from './rungeKutta';
+import { RK_IDS, TABLEAUS, collocationTableau, generalSolve, generalStep, linearSolve, linearStep, logSlope, stabilityR } from './rungeKutta';
 
 describe('Runge-Kutta on y\' = λy', () => {
   it('one step with h = 0.5, λ = −4 matches the hand calculation', () => {
@@ -32,6 +32,33 @@ describe('Runge-Kutta on y\' = λy', () => {
       const { A, b } = collocationTableau(tab.c);
       A.forEach((row, i) => row.forEach((a, n) => expect(a, `${id} a${i}${n}`).toBeCloseTo(tab.A[i]![n]!, 12)));
       b.forEach((bn, n) => expect(bn).toBeCloseTo(tab.b[n]!, 12));
+    }
+  });
+});
+
+describe('Runge-Kutta for a general f(t, y)', () => {
+  const sq = (_t: number, y: number) => y * y;
+  it("y' = y², y0 = 1, h = 0.1: hand calculation", () => {
+    expect(generalStep(TABLEAUS.heun, sq, 0, 1, 0.1).yNext).toBeCloseTo(1.1105, 13);
+    expect(generalStep(TABLEAUS.rk4, sq, 0, 1, 0.1).yNext).toBeCloseTo(1.11111049, 7);
+    // implicit Euler: 0.1 y² − y + 1 = 0, root next to y0
+    expect(generalStep(TABLEAUS['euler-implizit'], sq, 0, 1, 0.1).yNext).toBeCloseTo((1 - Math.sqrt(0.6)) / 0.2, 12);
+  });
+  it('equals the linear solver on f = λy', () => {
+    for (const id of RK_IDS) {
+      const g = generalStep(TABLEAUS[id], (_t, y) => -4 * y, 0, 1, 0.3);
+      expect(g.ok, id).toBe(true);
+      expect(g.yNext, id).toBeCloseTo(linearStep(TABLEAUS[id], -4, 1, 0.3).yNext, 12);
+    }
+  });
+  it("measured order on y' = t − y² stays the consistency order", () => {
+    const f = (t: number, y: number) => t - y * y;
+    const ref = generalSolve(TABLEAUS.gauss2, f, 0, 1, 1 / 4096, 4096).ys[4096]!;
+    for (const id of RK_IDS) {
+      const Ns = [8, 16, 32, 64];
+      const errs = Ns.map((N) => Math.abs(generalSolve(TABLEAUS[id], f, 0, 1, 1 / N, N).ys[N]! - ref));
+      const q = logSlope(Ns.map((N) => 1 / N), errs);
+      expect(Math.abs(q - TABLEAUS[id].order), id).toBeLessThan(0.25);
     }
   });
 });

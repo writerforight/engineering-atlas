@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CODE } from './PyCode';
 
-const IDS = ['problem', 'euler-implizit', 'crank-nicolson', 'gauss2', 'euler-explizit', 'heun', 'rk4', 'ordnung'];
+const IDS = ['problem', 'euler-implizit', 'crank-nicolson', 'gauss2', 'euler-explizit', 'heun', 'rk4'];
 
 describe('PP4 Python code sections', () => {
   it('has a line range for every chapter, starting at a definition', () => {
