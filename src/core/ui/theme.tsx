@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
@@ -7,9 +7,21 @@ interface ThemeState {
   choice: ThemeChoice;
   resolved: ResolvedTheme;
   cycle: () => void;
+  /** Optional desert skin (scene + parchment panels); day/night follows `resolved`. */
+  desert: boolean;
+  toggleDesert: () => void;
 }
 
 const STORAGE_KEY = 'atlas-theme';
+const DESERT_KEY = 'atlas-desert';
+
+function readDesert(): boolean {
+  try {
+    return localStorage.getItem(DESERT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 const ThemeContext = createContext<ThemeState | null>(null);
 
 function readStored(): ThemeChoice {
@@ -29,6 +41,8 @@ function systemTheme(): ResolvedTheme {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoice] = useState<ThemeChoice>(readStored);
   const [system, setSystem] = useState<ResolvedTheme>(systemTheme);
+  const [desert, setDesert] = useState<boolean>(readDesert);
+  const resolved: ResolvedTheme = choice === 'system' ? system : choice;
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -38,7 +52,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  useEffect(() => {
+  // Layout effect: the attributes must be set before child canvases read the CSS palette in their effects.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (desert) root.dataset.desert = resolved === 'dark' ? 'night' : 'day';
+    else delete root.dataset.desert;
+  }, [desert, resolved]);
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (choice === 'system') delete root.dataset.theme;
     else root.dataset.theme = choice;
@@ -54,9 +75,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => setChoice((c) => (c === 'system' ? 'light' : c === 'light' ? 'dark' : 'system')),
     [],
   );
+  const toggleDesert = useCallback(
+    () =>
+      setDesert((d) => {
+        try {
+          if (d) localStorage.removeItem(DESERT_KEY);
+          else localStorage.setItem(DESERT_KEY, '1');
+        } catch {
+          /* storage unavailable */
+        }
+        return !d;
+      }),
+    [],
+  );
   const value = useMemo(
-    () => ({ choice, resolved: choice === 'system' ? system : choice, cycle }),
-    [choice, system, cycle],
+    () => ({ choice, resolved, cycle, desert, toggleDesert }),
+    [choice, resolved, cycle, desert, toggleDesert],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

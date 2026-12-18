@@ -68,6 +68,9 @@ export const UI = {
     de: { system: 'System', light: 'hell', dark: 'dunkel' },
   },
   themeTitle: { tr: 'Temayı değiştir', de: 'Design wechseln' },
+  desert: { tr: 'Çöl', de: 'Wüste' },
+  desertTitle: { tr: 'Çöl temasını aç/kapat (gece/gündüz = koyu/açık tema)', de: 'Wüsten-Design an/aus (Nacht/Tag = dunkel/hell)' },
+  music: { tr: 'Müzik', de: 'Musik' },
   langTitle: { tr: 'Dil', de: 'Sprache' },
   footer: {
     tr: 'MIT lisanslı · Statik site, sunucu yok · Kaynak kodu GitHub’da',

@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../core/ui/theme';
+import { DesertScene } from '../core/ui/desert/DesertScene';
+import { DesertMusic } from '../core/ui/desert/desertMusic';
 import { LANGS, UI, useLang } from '../core/i18n';
 import { Home } from './Home';
 import { TopicPage } from './TopicPage';
@@ -7,7 +9,23 @@ import { useHashRoute } from './useHashRoute';
 
 export function App() {
   const route = useHashRoute();
-  const { choice, cycle } = useTheme();
+  const { choice, cycle, resolved, desert, toggleDesert } = useTheme();
+  const music = useRef<DesertMusic | null>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (music.current) music.current.night = resolved === 'dark';
+  }, [resolved]);
+  useEffect(() => {
+    if (desert) return;
+    music.current?.stop();
+    music.current = null;
+    setPlaying(false);
+  }, [desert]);
+  const toggleMusic = async () => {
+    const m = (music.current ??= new DesertMusic());
+    m.night = resolved === 'dark';
+    setPlaying(await m.toggle());
+  };
   const { lang, setLang } = useLang();
   const topicMatch = /^\/topic\/([^/?#]+)/.exec(route);
 
@@ -18,6 +36,7 @@ export function App() {
 
   return (
     <>
+      {desert && <DesertScene />}
       <header className="site-header">
         <div className="container">
           <a className="brand" href="#/">
@@ -35,6 +54,14 @@ export function App() {
                 </button>
               ))}
             </div>
+            <button className="icon-btn" aria-pressed={desert} onClick={toggleDesert} title={UI.desertTitle[lang]}>
+              ⛰ {UI.desert[lang]}
+            </button>
+            {desert && (
+              <button className="icon-btn" aria-pressed={playing} onClick={toggleMusic}>
+                ♪ {UI.music[lang]}
+              </button>
+            )}
             <button className="icon-btn" onClick={cycle} title={UI.themeTitle[lang]}>
               <span className="theme-prefix">{UI.themePrefix[lang]} </span>
               {UI.theme[lang][choice]}

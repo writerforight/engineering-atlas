@@ -1,0 +1,352 @@
+/* ── Desert skin: active when html[data-desert=day|night] ── */
+
+:root[data-desert] {
+  --ds-t: 2.4s;
+  --ds-far: #e9cfa0;
+  --ds-far2: #dcbd8a;
+  --ds-haze: #f6e3bf;
+  --ds-lit: #efcf93;
+  --ds-shade: #c99a5e;
+  --ds-lit2: #e3b878;
+  --ds-front: #d8a868;
+  --ds-front2: #b9874c;
+  --ds-shore: #d9b075;
+  --ds-grass: #5d7f3a;
+  --ds-wsky: #9fd0e6;
+  --ds-wdeep: #2f7f99;
+  --ds-palm: #3f6b3a;
+  --ds-palm2: #2f5530;
+  --ds-trunk: #7a5a36;
+  --ds-shadow: rgba(80, 40, 10, 0.35);
+
+  /* site palette → parchment and ink */
+  --bg: #e9cf9f;
+  --bg-elev: #ecd6a8;
+  --bg-sunk: #f4e6c6;
+  --fg: #3a2414;
+  --muted: #6b4a2e;
+  --border: #a9773f;
+  --grid: #e2cc9f;
+  --axis: #9b7a52;
+  --c1: #2f5f8a;
+  --c2: #b5441f;
+  --c3: #3f7a3a;
+  --c4: #8a3f7a;
+  --warn-bg: #f3d7a8;
+  --warn-fg: #7a2e00;
+  --info-bg: #e6dcc0;
+  --info-fg: #2a3f63;
+  color-scheme: light;
+}
+
+:root[data-desert='night'] {
+  --ds-far: #2c2d40;
+  --ds-far2: #252536;
+  --ds-haze: #262a44;
+  --ds-lit: #34324a;
+  --ds-shade: #1d1b29;
+  --ds-lit2: #2a2839;
+  --ds-front: #221f2d;
+  --ds-front2: #16141d;
+  --ds-shore: #211f2c;
+  --ds-grass: #141c18;
+  --ds-wsky: #26355a;
+  --ds-wdeep: #0c1326;
+  --ds-palm: #141a22;
+  --ds-palm2: #0e131a;
+  --ds-trunk: #1a1a22;
+  --ds-shadow: rgba(0, 0, 0, 0.6);
+
+  --bg: #17151f;
+  --bg-elev: #2a2733;
+  --bg-sunk: #1f1d27;
+  --fg: #e6d6b8;
+  --muted: #a89a80;
+  --border: #6d5a3d;
+  --grid: #34303f;
+  --axis: #7a6d58;
+  --c1: #8fb8e8;
+  --c2: #e0a04a;
+  --c3: #8fcf7a;
+  --c4: #d99be0;
+  --warn-bg: #3a2a14;
+  --warn-fg: #f0c88a;
+  --info-bg: #23263a;
+  --info-fg: #c3cdf0;
+  color-scheme: dark;
+}
+
+:root[data-desert] body {
+  background: transparent;
+  transition: color var(--ds-t);
+}
+:root[data-desert] {
+  background: #c9a26a;
+}
+:root[data-desert='night'] {
+  background: #0b1424;
+}
+
+/* ── scene ── */
+.desert-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ds-sky {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--ds-t);
+}
+.ds-day {
+  background: linear-gradient(180deg, #6aaedb 0%, #a9d3ea 40%, #e3ecdf 68%, #f3dfb6 85%);
+}
+.ds-nightsky {
+  background: linear-gradient(180deg, #05080f 0%, #0f1a2e 50%, #262a44 85%);
+  opacity: 0;
+}
+:root[data-desert='night'] .ds-day {
+  opacity: 0;
+}
+:root[data-desert='night'] .ds-nightsky {
+  opacity: 1;
+}
+.ds-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--ds-t);
+}
+:root[data-desert='night'] .ds-stars {
+  opacity: 1;
+}
+.ds-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #fff;
+  border-radius: 50%;
+  animation: ds-tw 3s infinite ease-in-out;
+}
+@keyframes ds-tw {
+  50% {
+    opacity: 0.25;
+  }
+}
+.ds-orbit {
+  position: absolute;
+  left: 50%;
+  top: 78vh;
+  width: 150vw;
+  height: 150vw;
+  margin-left: -75vw;
+  margin-top: -75vw;
+  transition: transform var(--ds-t) cubic-bezier(0.6, 0.05, 0.3, 1);
+}
+:root[data-desert='night'] .ds-orbit {
+  transform: rotate(180deg);
+}
+.ds-sun,
+.ds-moon {
+  position: absolute;
+  left: 50%;
+  width: 110px;
+  height: 110px;
+  margin-left: -55px;
+  border-radius: 50%;
+}
+.ds-sun {
+  top: 6%;
+  background: radial-gradient(circle, #fff 0%, #fff6d6 40%, rgba(255, 240, 200, 0) 72%);
+  box-shadow: 0 0 120px 50px rgba(255, 250, 220, 0.45);
+}
+.ds-moon {
+  bottom: 6%;
+  transform: rotate(180deg);
+  background: radial-gradient(circle at 40% 40%, #f4ecd8 0%, #d8ccb0 55%, #b9ad92 68%, rgba(0, 0, 0, 0) 71%);
+  box-shadow: 0 0 70px 20px rgba(200, 210, 255, 0.18);
+}
+.ds-layer {
+  position: absolute;
+  left: -4vw;
+  right: -4vw;
+  bottom: -2vh;
+  will-change: transform;
+}
+.ds-layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ds-far {
+  height: 52vh;
+}
+.ds-mid {
+  height: 44vh;
+}
+.ds-oasis {
+  height: 40vh;
+  bottom: 9vh;
+}
+.ds-front {
+  height: 22vh;
+}
+.desert-scene path,
+.desert-scene ellipse,
+.desert-scene stop,
+.desert-scene rect,
+.desert-scene circle {
+  transition: fill var(--ds-t), stop-color var(--ds-t), opacity var(--ds-t);
+}
+.ds-sand {
+  position: absolute;
+  inset: 0;
+}
+.ds-frond {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: ds-sway 5s infinite ease-in-out;
+}
+.ds-frond.ds-r {
+  transform-origin: 100% 50%;
+}
+@keyframes ds-sway {
+  50% {
+    transform: rotate(4deg);
+  }
+}
+.ds-ripple {
+  animation: ds-rip 4s infinite ease-in-out;
+}
+@keyframes ds-rip {
+  50% {
+    transform: translateX(14px);
+    opacity: 0.35;
+  }
+}
+.ds-moonrefl {
+  opacity: 0;
+}
+:root[data-desert='night'] .ds-moonrefl {
+  opacity: 0.8;
+}
+.ds-glint {
+  animation: ds-gl 3.2s infinite ease-in-out;
+}
+@keyframes ds-gl {
+  50% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-frond,
+  .ds-ripple,
+  .ds-glint,
+  .ds-star {
+    animation: none;
+  }
+}
+
+/* ── parchment chrome ── */
+:root[data-desert] .brand,
+:root[data-desert] h1,
+:root[data-desert] h2,
+:root[data-desert] h3,
+:root[data-desert] .ch-heading {
+  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+  letter-spacing: 0.02em;
+}
+:root[data-desert] .brand {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+:root[data-desert] .site-header {
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  border-bottom: 2px solid var(--border);
+  box-shadow: 0 6px 18px var(--ds-shadow);
+}
+:root[data-desert] .hero,
+:root[data-desert] footer {
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--bg-elev) 70%, transparent);
+}
+
+/* worn parchment: ragged edge, stains + paper grain, curled corners. No SVG filters (too costly). */
+:root[data-desert] .card,
+:root[data-desert] .panel,
+:root[data-desert] .takeaway,
+:root[data-desert] .roadmap,
+:root[data-desert] .filters .search {
+  border: none;
+  border-radius: 3px 9px 4px 12px / 10px 3px 12px 4px;
+  background-color: var(--bg-elev);
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 18%),
+    linear-gradient(-45deg, rgba(80, 40, 10, 0.28), transparent 14%),
+    linear-gradient(90deg, rgba(80, 40, 10, 0.12), transparent 6%, transparent 94%, rgba(80, 40, 10, 0.14)),
+    radial-gradient(ellipse at 12% 18%, rgba(120, 70, 20, 0.16), transparent 40%),
+    radial-gradient(ellipse at 88% 80%, rgba(100, 50, 10, 0.2), transparent 45%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .25  0 0 0 0 .1  0 0 0 .3 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  box-shadow: 0 10px 26px var(--ds-shadow), inset 0 0 40px var(--ds-shadow);
+  transition: background-color var(--ds-t), color var(--ds-t), transform 0.25s;
+}
+:root[data-desert='night'] .card,
+:root[data-desert='night'] .panel,
+:root[data-desert='night'] .takeaway,
+:root[data-desert='night'] .roadmap {
+  background-blend-mode: normal, normal, normal, normal, normal, soft-light;
+}
+:root[data-desert] .card,
+:root[data-desert] .panel,
+:root[data-desert] .roadmap {
+  clip-path: polygon(
+    0 6px, 3% 1px, 9% 4px, 17% 0, 26% 5px, 35% 1px, 44% 6px, 53% 2px, 61% 7px, 70% 1px, 79% 5px, 88% 0, 95% 4px, 100% 9px,
+    calc(100% - 3px) 14%, 100% 27%, calc(100% - 4px) 41%, 100% 55%, calc(100% - 2px) 68%, 100% 82%, calc(100% - 5px) 94%,
+    97% 100%, 90% calc(100% - 5px), 81% calc(100% - 1px), 71% calc(100% - 6px), 60% calc(100% - 2px), 49% calc(100% - 7px),
+    38% calc(100% - 1px), 27% calc(100% - 5px), 16% 100%, 7% calc(100% - 4px), 0 calc(100% - 8px),
+    3px 85%, 0 71%, 4px 57%, 1px 43%, 5px 29%, 0 15%
+  );
+}
+:root[data-desert] .roadmap {
+  padding: 16px 20px;
+}
+/* only the home cards are tilted; topic panels stay straight so canvas pointer input is exact */
+:root[data-desert] .cards .card:nth-child(4n + 1) {
+  transform: rotate(-1.2deg) skewX(0.8deg);
+}
+:root[data-desert] .cards .card:nth-child(4n + 2) {
+  transform: rotate(0.9deg) skewY(-0.6deg);
+}
+:root[data-desert] .cards .card:nth-child(4n + 3) {
+  transform: rotate(-0.5deg) skewX(-1deg);
+}
+:root[data-desert] .cards .card:nth-child(4n + 4) {
+  transform: rotate(1.4deg) skewY(0.5deg);
+}
+:root[data-desert] .cards .card:hover {
+  transform: translateY(-5px) rotate(0deg);
+}
+:root[data-desert] .icon-btn,
+:root[data-desert] .btn,
+:root[data-desert] .chip,
+:root[data-desert] .ch-pill {
+  background: var(--bg-elev);
+  border: 2px solid var(--border);
+  border-radius: 2px;
+  clip-path: polygon(0 4px, 4px 0, calc(100% - 7px) 0, 100% 6px, 100% calc(100% - 3px), calc(100% - 4px) 100%, 6px 100%, 0 calc(100% - 6px));
+  box-shadow: inset 0 0 14px var(--ds-shadow);
+}
+:root[data-desert] .tag {
+  border: 1px dashed var(--border);
+  border-radius: 0;
+  color: var(--c2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+:root[data-desert] .icon-btn[aria-pressed='true'],
+:root[data-desert] .chip[aria-pressed='true'] {
+  background: var(--c2);
+  color: var(--bg-elev);
+}

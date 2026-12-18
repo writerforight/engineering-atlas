@@ -36,7 +36,7 @@ export function Canvas({ draw, aspect = 0.75, maxHeight, onPointer, ariaLabel }:
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
-  const { resolved } = useTheme();
+  const { resolved, desert } = useTheme();
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -68,6 +68,7 @@ export function Canvas({ draw, aspect = 0.75, maxHeight, onPointer, ariaLabel }:
   });
   // `resolved` is read so a theme switch re-renders and therefore redraws.
   void resolved;
+  void desert;
 
   const handle = (type: CanvasPointer['type']) => (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!onPointer) return;
