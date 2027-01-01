@@ -44,6 +44,35 @@ describe('Runge-Kutta for a general f(t, y)', () => {
     // implicit Euler: 0.1 y² − y + 1 = 0, root next to y0
     expect(generalStep(TABLEAUS['euler-implizit'], sq, 0, 1, 0.1).yNext).toBeCloseTo((1 - Math.sqrt(0.6)) / 0.2, 12);
   });
+  it('stops at a rejected implicit step without accepting its trial value', () => {
+    // At h = 0.3 the first implicit Euler equation has discriminant 1 - 4h < 0.
+    const sol = generalSolve(TABLEAUS['euler-implizit'], sq, 0, 1, 0.3, 3);
+    expect(sol.steps).toHaveLength(1);
+    expect(sol.steps[0]!.ok).toBe(false);
+    expect(sol.ts).toEqual([0]);
+    expect(sol.ys).toEqual([1]);
+  });
+  it('preserves accepted samples before a later rejection', () => {
+    // At h = 0.2 the first step exists; the second has no real root.
+    const sol = generalSolve(TABLEAUS['euler-implizit'], sq, 0, 1, 0.2, 3);
+    expect(sol.steps.map((st) => st.ok)).toEqual([true, false]);
+    expect(sol.ts).toEqual([0, 0.2]);
+    expect(sol.ys[1]).toBeCloseTo((1 - Math.sqrt(0.2)) / 0.4, 12);
+    expect(sol.ys).toHaveLength(2);
+  });
+  it('retains all samples for successful implicit steps', () => {
+    const sol = generalSolve(TABLEAUS['euler-implizit'], sq, 0, 1, 0.1, 3);
+    expect(sol.steps.map((st) => st.ok)).toEqual([true, true, true]);
+    expect(sol.ts).toHaveLength(4);
+    expect(sol.ys).toHaveLength(4);
+    expect(sol.ys[1]).toBeCloseTo((1 - Math.sqrt(0.6)) / 0.2, 12);
+  });
+  it('stops an explicit solve when a stage is non-finite', () => {
+    const sol = generalSolve(TABLEAUS['euler-explizit'], () => Infinity, 0, 1, 0.1, 3);
+    expect(sol.steps.map((st) => st.ok)).toEqual([false]);
+    expect(sol.ts).toEqual([0]);
+    expect(sol.ys).toEqual([1]);
+  });
   it('equals the linear solver on f = λy', () => {
     for (const id of RK_IDS) {
       const g = generalStep(TABLEAUS[id], (_t, y) => -4 * y, 0, 1, 0.3);

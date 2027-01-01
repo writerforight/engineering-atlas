@@ -49,7 +49,6 @@ export function ChSolver() {
   const [j, setJ] = useState(0);
   const [layers, setLayers] = useState<Set<Layer>>(new Set(['ref', 'approx']));
   const tab = TABLEAUS[id];
-  const step = Math.min(j, N - 1);
 
   const parsed = useMemo(() => {
     try {
@@ -64,6 +63,11 @@ export function ChSolver() {
   const sol = useMemo(() => (parsed.f ? generalSolve(tab, parsed.f, 0, y0, h, N) : null), [parsed, tab, y0, h, N]);
   // reference: RK4 with 100 sub-steps per step
   const ref = useMemo(() => (parsed.f ? generalSolve(TABLEAUS.rk4, parsed.f, 0, y0, h / 100, 100 * N) : null), [parsed, y0, h, N]);
+  // The rejected attempt can be inspected, but there are no later attempts.
+  const lastAttempt = Math.max(0, (sol?.steps.length ?? 0) - 1);
+  const step = Math.min(j, lastAttempt);
+  const rejected = sol?.steps.some((st) => !st.ok) ?? false;
+  const refTruncated = ref !== null && ref.ys.length < 100 * N + 1;
 
   const draw = useCallback(({ ctx, width, height, palette: pal }: DrawContext) => {
     const T = N * h;
@@ -98,7 +102,7 @@ export function ChSolver() {
   const s = tab.b.length;
 
   const lines: string[] = [];
-  if (st) {
+  if (st?.ok) {
     for (let i = 0; i < s; i++) {
       const terms = tab.A[i]!.map((a, m) => (a === 0 ? '' : `${coef(a)}${paren(st.k[m]!)}`)).filter(Boolean);
       const Yline = terms.length ? `${n6(yn)}+${n6(h)}\\cdot\\big(${terms.join('+').replace(/\+-/g, '-')}\\big)` : n6(yn);
@@ -109,7 +113,7 @@ export function ChSolver() {
     const bterms = tab.b.map((b, m) => (b === 0 ? '' : `${coef(b)}${paren(st.k[m]!)}`)).filter(Boolean);
     lines.push(`y_{${step + 1}}&=${n6(yn)}+${n6(h)}\\cdot\\big(${bterms.join('+').replace(/\+-/g, '-')}\\big)=${n6(st.yNext)}`);
   }
-  const refNext = ref?.ys[100 * (step + 1)];
+  const refNext = st?.ok ? ref?.ys[100 * (step + 1)] : undefined;
 
   return (
     <>
@@ -146,11 +150,19 @@ export function ChSolver() {
               {tab.name}
             </CurveToggle>
           </div>
+          {rejected && (
+            <p role="status" style={{ color: 'var(--c2)' }}>
+              Abbruch bei Schritt {lastAttempt} → {lastAttempt + 1}: nur gültige Schritte werden gezeichnet. h kleiner wählen.
+            </p>
+          )}
+          {refTruncated && (
+            <p role="status" style={{ color: 'var(--c2)' }}>Auch die Referenz wurde vorzeitig abgebrochen.</p>
+          )}
           <div className="controls">
             <Slider label="y₀" value={y0} min={-2} max={2} step={0.25} onChange={setY0} format={(v) => String(v)} />
             <Slider label="h" value={h} min={0.05} max={0.5} step={0.05} onChange={setH} format={(v) => v.toFixed(2)} />
             <Slider label="Schritte N" value={N} min={1} max={20} step={1} onChange={(v) => { setN(v); setJ(Math.min(j, v - 1)); }} />
-            {N > 1 && <Slider label="Schritt n" value={step} min={0} max={N - 1} step={1} onChange={setJ} format={(v) => `${v} → ${v + 1}`} />}
+            {lastAttempt > 0 && <Slider label="Schritt n" value={step} min={0} max={lastAttempt} step={1} onChange={setJ} format={(v) => `${v} → ${v + 1}`} />}
           </div>
         </div>
         <div className="panel readout">
@@ -161,15 +173,19 @@ export function ChSolver() {
           </b>
           {st ? (
             <>
-              <Tex block tex={`\\begin{aligned}${lines.join('\\\\')}\\end{aligned}`} />
-              {tab.implicit && (
-                <span>
-                  {st.ok ? (
-                    <>implizit: k steht auf beiden Seiten → Newton, {st.iters} Iteration{st.iters === 1 ? '' : 'en'}.</>
-                  ) : (
-                    <b style={{ color: 'var(--c2)' }}>Newton konvergiert nicht — h kleiner wählen.</b>
+              {st.ok ? (
+                <>
+                  <Tex block tex={`\\begin{aligned}${lines.join('\\\\')}\\end{aligned}`} />
+                  {tab.implicit && (
+                    <span>implizit: k steht auf beiden Seiten → Newton, {st.iters} Iteration{st.iters === 1 ? '' : 'en'}.</span>
                   )}
-                </span>
+                </>
+              ) : (
+                <div style={{ color: 'var(--c2)' }}>
+                  <b>{tab.implicit ? 'Newton liefert keine gültige Lösung' : 'Nicht endliche Stufe oder Ergebnis'} — Schritt verworfen.</b>
+                  <p>Letzter Versuch: {Number.isFinite(st.yNext) ? st.yNext.toPrecision(6) : 'nicht endlich'} (nicht akzeptiert).</p>
+                  <p>h kleiner wählen oder die Formel prüfen. Der letzte gültige Wert bleibt unverändert.</p>
+                </div>
               )}
               {refNext !== undefined && (
                 <span>
