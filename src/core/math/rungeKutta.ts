@@ -157,7 +157,7 @@ export interface GeneralStep {
   yNext: number;
   /** Newton iterations for the stage equations (0 for explicit methods). */
   iters: number;
-  /** False when Newton did not converge (result not trustworthy). */
+  /** False when Newton did not converge or a stage/result is non-finite. */
   ok: boolean;
 }
 
@@ -208,10 +208,13 @@ export function generalStep(tab: Tableau, f: (t: number, y: number) => number, t
   }
   const Y = Yof(k);
   const yNext = y + h * tab.b.reduce((acc, b, i) => acc + b * k[i]!, 0);
-  return { k, Y, yNext, iters, ok: ok && Number.isFinite(yNext) };
+  return { k, Y, yNext, iters, ok: ok && k.every(Number.isFinite) && Y.every(Number.isFinite) && Number.isFinite(yNext) };
 }
 
-/** N steps of size h from (t0, y0). */
+/** Up to N steps of size h from (t0, y0).
+ * ts and ys contain only accepted samples; steps also retains the first rejected
+ * attempt, if any, for diagnostics at the last accepted sample.
+ */
 export function generalSolve(tab: Tableau, f: (t: number, y: number) => number, t0: number, y0: number, h: number, N: number) {
   const ts = [t0];
   const ys = [y0];
@@ -219,6 +222,7 @@ export function generalSolve(tab: Tableau, f: (t: number, y: number) => number, 
   for (let j = 0; j < N; j++) {
     const st = generalStep(tab, f, ts[j]!, ys[j]!, h);
     steps.push(st);
+    if (!st.ok) break;
     ts.push(t0 + (j + 1) * h);
     ys.push(st.yNext);
   }
